@@ -1,0 +1,71 @@
+# Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+*.logs
+hs_err_pid*
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+tmp/
+out-tsc/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+credentials/
+application-local.yml
+application-local.yaml
+application-secret.yml
+application-secret.yaml
+
+# Local data and diagnostics
+*.dump
+*.dump.*
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+uploads/
+logs/
+*.log.*
+
+# Local tooling
+.copilot/
+.DS_Store
+Thumbs.db
+.env.local
+.env.*.local
+
+# Docker / OS
+.DS_Store
+Thumbs.db
+*.log
