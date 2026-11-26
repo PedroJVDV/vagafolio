@@ -33,7 +33,6 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
-!.env.template
 *.pem
 *.key
 *.p12
@@ -62,10 +61,6 @@ logs/
 .copilot/
 .DS_Store
 Thumbs.db
-.env.local
-.env.*.local
 
 # Docker / OS
-.DS_Store
-Thumbs.db
 *.log
