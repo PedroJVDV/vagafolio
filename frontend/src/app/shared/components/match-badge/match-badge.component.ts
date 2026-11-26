@@ -23,15 +23,15 @@ import { Component, Input } from '@angular/core';
     }
 
     .match-badge.medium {
-      background-color: #FFFFFF;
+      background-color: var(--bg-surface);
       border-color: var(--border-strong);
       color: var(--text-primary);
     }
 
     .match-badge.high {
-      background-color: #EFF6FF;
-      border-color: #BFDBFE;
-      color: #1D4ED8;
+      background-color: var(--match-high-bg);
+      border-color: var(--match-high-border);
+      color: var(--match-high-text);
     }
   `]
 })
