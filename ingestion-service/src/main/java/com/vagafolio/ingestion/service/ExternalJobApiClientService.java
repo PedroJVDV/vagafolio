@@ -71,6 +71,7 @@ public class ExternalJobApiClientService {
 
         validateUrlAgainstSsrf(source.getBaseUrl());
         String apiKey = encryptionService.decrypt(source.getEncryptedApiKey());
+        String additionalHeaderValue = encryptionService.decrypt(source.getEncryptedAdditionalHeaderValue());
 
         ExternalApiAuthMode authMode = source.getAuthMode() != null
                 ? source.getAuthMode()
@@ -87,6 +88,9 @@ public class ExternalJobApiClientService {
                 .uri(uri);
         if (authMode == ExternalApiAuthMode.HEADER && apiKey != null && !apiKey.isBlank()) {
             request.header(source.getAuthHeaderName().trim(), apiKey);
+        }
+        if (source.getAdditionalHeaderName() != null && additionalHeaderValue != null) {
+            request.header(source.getAdditionalHeaderName(), additionalHeaderValue);
         }
 
         JsonNode root;

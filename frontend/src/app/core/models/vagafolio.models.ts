@@ -60,6 +60,9 @@ export interface ExternalApiConfig {
   name: string;
   baseUrl: string;
   authHeaderName?: string | null;
+  additionalHeaderName?: string | null;
+  additionalHeaderValue?: string;
+  additionalHeaderValueConfigured?: boolean;
   authMode: 'NONE' | 'HEADER' | 'PATH' | 'QUERY';
   authParameterName?: string;
   requestMethod: 'GET' | 'POST';

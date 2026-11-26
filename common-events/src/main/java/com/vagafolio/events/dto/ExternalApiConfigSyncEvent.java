@@ -19,6 +19,8 @@ public class ExternalApiConfigSyncEvent {
     private String baseUrl;
     private String encryptedApiKey;
     private String authHeaderName;
+    private String additionalHeaderName;
+    private String encryptedAdditionalHeaderValue;
     private ExternalApiAuthMode authMode;
     private String authParameterName;
     private ExternalApiRequestMethod requestMethod;

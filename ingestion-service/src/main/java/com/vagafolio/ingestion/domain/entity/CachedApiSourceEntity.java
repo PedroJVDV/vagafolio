@@ -43,6 +43,12 @@ public class CachedApiSourceEntity {
     @Column(name = "auth_header_name")
     private String authHeaderName;
 
+    @Column(name = "additional_header_name", length = 100)
+    private String additionalHeaderName;
+
+    @Column(name = "encrypted_additional_header_value", columnDefinition = "TEXT")
+    private String encryptedAdditionalHeaderValue;
+
     @Column(name = "auth_mode", length = 16)
     private ExternalApiAuthMode authMode;
 

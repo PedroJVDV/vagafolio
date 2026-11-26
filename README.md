@@ -86,6 +86,8 @@ Parsing de currículo (PDF/DOCX/TXT) e cálculo de score de Match 0..5 via LLM (
 
 As APIs externas podem ser configuradas pelo Admin com autenticação ausente, por header, no caminho da URL ou na query string. Também é possível selecionar GET/POST e configurar um body JSON para POST. Para Jooble, use a URL base `https://jooble.org/api`, autenticação `PATH` e método `POST`; informe os filtros exigidos pelo provedor no body JSON. A chave fica armazenada criptografada e não deve ser inserida na URL base. O botão **Testar API** verifica o status HTTP e, quando a resposta contém uma lista de vagas, informa quantas foram encontradas; ele não importa vagas. A ingestão automática ocorre a cada 30 minutos, e somente oportunidades identificadas como estágio/júnior e São Paulo capital ou remotas são publicadas. Um HTTP 200 confirma a resposta do servidor, não que ele retornou vagas; confira a contagem exibida pelo teste e os filtros de busca configurados.
 
+Para serviços RapidAPI que exigem os headers `x-rapidapi-key` e `x-rapidapi-host`, selecione autenticação por **Header**, preencha o nome do header como `x-rapidapi-key` e a API Key com a chave emitida pela RapidAPI. Em **Header adicional**, informe `x-rapidapi-host` e, no valor adicional, o hostname indicado pela página da API (por exemplo, `jsearch.p.rapidapi.com`). Configure a URL completa do endpoint de busca e os parâmetros exigidos pelo provedor. O valor do header adicional também é armazenado criptografado e não é retornado pela API administrativa.
+
 ## Arquivos locais e segredos
 
 O arquivo `.env` é local e ignorado pelo Git. Use `.env.example` como modelo sem inserir nele chaves reais, senhas pessoais ou credenciais de APIs. Certificados, arquivos de chave privada, configurações locais e dumps de banco também são ignorados. Configure os valores de ambiente no seu computador ou no ambiente de deploy; não os publique no repositório.
@@ -101,6 +103,8 @@ O arquivo `.env` é local e ignorado pelo Git. Use `.env.example` como modelo se
 | `/agent`             | AgentPageComponent         | Agente personalizado com sugestões e chat        |
 | `/integrations/email`| EmailConfigPageComponent   | Configuração de leitura de e-mail IMAP           |
 | `/admin/apis`        | AdminApisPageComponent     | Painel Admin para gerenciar APIs externas (vazio)|
+
+O menu **Temas**, na barra superior, permite alternar entre Branco, Preto, Dracula e Café. A escolha fica salva neste navegador e a transição usa uma onda suave, respeitando a preferência do sistema por movimento reduzido.
 
 ## Pontuação de Match
 

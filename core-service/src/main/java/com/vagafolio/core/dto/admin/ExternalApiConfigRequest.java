@@ -28,6 +28,12 @@ public class ExternalApiConfigRequest {
     @Size(max = 100, message = "Nome do header deve ter no máximo 100 caracteres")
     private String authHeaderName;
 
+    @Size(max = 100, message = "Nome do header adicional deve ter no máximo 100 caracteres")
+    private String additionalHeaderName;
+
+    @Size(max = 4096, message = "Valor do header adicional muito longo")
+    private String additionalHeaderValue;
+
     private ExternalApiAuthMode authMode;
 
     @Size(max = 100, message = "Nome do parâmetro de autenticação deve ter no máximo 100 caracteres")

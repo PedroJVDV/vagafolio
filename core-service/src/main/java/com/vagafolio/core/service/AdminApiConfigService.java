@@ -58,12 +58,15 @@ public class AdminApiConfigService {
 
     @Transactional
     public ExternalApiConfigResponse create(UUID adminId, ExternalApiConfigRequest request) {
-        String authHeaderName = trimToNull(request.getAuthHeaderName());
+        String authHeaderName = normalizeHeaderName(request.getAuthHeaderName(), "header de autenticação");
+        String additionalHeaderName = normalizeHeaderName(request.getAdditionalHeaderName(), "header adicional");
+        String additionalHeaderValue = trimToNull(request.getAdditionalHeaderValue());
         ExternalApiAuthMode authMode = normalizeAuthMode(request.getAuthMode(), authHeaderName);
         ExternalApiRequestMethod requestMethod = normalizeRequestMethod(request.getRequestMethod());
         String authParameterName = trimToNull(request.getAuthParameterName());
         String apiKey = trimToNull(request.getApiKey());
-        validateRequestSettings(authMode, requestMethod, apiKey, authHeaderName, authParameterName, request.getRequestBody());
+        validateRequestSettings(authMode, requestMethod, apiKey, authHeaderName, authParameterName,
+                request.getRequestBody(), additionalHeaderName, additionalHeaderValue);
 
         String encryptedKey = null;
         if (apiKey != null) {
@@ -75,6 +78,10 @@ public class AdminApiConfigService {
                 .baseUrl(request.getBaseUrl().trim())
                 .encryptedApiKey(encryptedKey)
                 .authHeaderName(authHeaderName)
+                .additionalHeaderName(additionalHeaderName)
+                .encryptedAdditionalHeaderValue(additionalHeaderValue != null
+                        ? encryptionService.encrypt(additionalHeaderValue)
+                        : null)
                 .authMode(authMode)
                 .authParameterName(authParameterName)
                 .requestMethod(requestMethod)
@@ -97,15 +104,32 @@ public class AdminApiConfigService {
         if (apiKey == null) {
             apiKey = encryptionService.decrypt(entity.getEncryptedApiKey());
         }
-        String authHeaderName = trimToNull(request.getAuthHeaderName());
+        String authHeaderName = normalizeHeaderName(request.getAuthHeaderName(), "header de autenticação");
+        String additionalHeaderName = normalizeHeaderName(request.getAdditionalHeaderName(), "header adicional");
+        String additionalHeaderValue = trimToNull(request.getAdditionalHeaderValue());
+        String existingAdditionalHeaderName = trimToNull(entity.getAdditionalHeaderName());
+        boolean keepExistingAdditionalValue = additionalHeaderValue == null
+                && additionalHeaderName != null
+                && additionalHeaderName.equalsIgnoreCase(existingAdditionalHeaderName)
+                && entity.getEncryptedAdditionalHeaderValue() != null;
+        if (keepExistingAdditionalValue) {
+            additionalHeaderValue = encryptionService.decrypt(entity.getEncryptedAdditionalHeaderValue());
+        }
         ExternalApiAuthMode authMode = normalizeAuthMode(request.getAuthMode(), authHeaderName);
         ExternalApiRequestMethod requestMethod = normalizeRequestMethod(request.getRequestMethod());
         String authParameterName = trimToNull(request.getAuthParameterName());
-        validateRequestSettings(authMode, requestMethod, apiKey, authHeaderName, authParameterName, request.getRequestBody());
+        validateRequestSettings(authMode, requestMethod, apiKey, authHeaderName, authParameterName,
+                request.getRequestBody(), additionalHeaderName, additionalHeaderValue);
 
         entity.setName(request.getName().trim());
         entity.setBaseUrl(request.getBaseUrl().trim());
         entity.setAuthHeaderName(authHeaderName);
+        entity.setAdditionalHeaderName(additionalHeaderName);
+        if (additionalHeaderName == null) {
+            entity.setEncryptedAdditionalHeaderValue(null);
+        } else if (!keepExistingAdditionalValue) {
+            entity.setEncryptedAdditionalHeaderValue(encryptionService.encrypt(additionalHeaderValue));
+        }
         entity.setAuthMode(authMode);
         entity.setAuthParameterName(authParameterName);
         entity.setRequestMethod(requestMethod);
@@ -156,9 +180,11 @@ public class AdminApiConfigService {
                 .build();
 
         String apiKey = encryptionService.decrypt(entity.getEncryptedApiKey());
+        String additionalHeaderValue = encryptionService.decrypt(entity.getEncryptedAdditionalHeaderValue());
 
         try {
-            var response = executeRequest(restClient, entity, apiKey).retrieve().toEntity(JsonNode.class);
+            var response = executeRequest(restClient, entity, apiKey, additionalHeaderValue)
+                    .retrieve().toEntity(JsonNode.class);
             int statusCode = response.getStatusCode().value();
             Integer jobsFound = countJobs(response.getBody());
             String message = statusCode >= 300
@@ -202,6 +228,8 @@ public class AdminApiConfigService {
                 .baseUrl(entity.getBaseUrl())
                 .encryptedApiKey(deleted ? null : entity.getEncryptedApiKey())
                 .authHeaderName(entity.getAuthHeaderName())
+                .additionalHeaderName(entity.getAdditionalHeaderName())
+                .encryptedAdditionalHeaderValue(deleted ? null : entity.getEncryptedAdditionalHeaderValue())
                 .authMode(normalizeAuthMode(entity.getAuthMode(), entity.getAuthHeaderName()))
                 .authParameterName(entity.getAuthParameterName())
                 .requestMethod(normalizeRequestMethod(entity.getRequestMethod()))
@@ -226,6 +254,9 @@ public class AdminApiConfigService {
                 .name(entity.getName())
                 .baseUrl(entity.getBaseUrl())
                 .authHeaderName(entity.getAuthHeaderName())
+                .additionalHeaderName(entity.getAdditionalHeaderName())
+                .additionalHeaderValueConfigured(entity.getEncryptedAdditionalHeaderValue() != null
+                        && !entity.getEncryptedAdditionalHeaderValue().isBlank())
                 .authMode(normalizeAuthMode(entity.getAuthMode(), entity.getAuthHeaderName()))
                 .authParameterName(entity.getAuthParameterName())
                 .requestMethod(normalizeRequestMethod(entity.getRequestMethod()))
@@ -257,6 +288,14 @@ public class AdminApiConfigService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    private String normalizeHeaderName(String value, String label) {
+        String headerName = trimToNull(value);
+        if (headerName != null && !headerName.matches("[!#$%&'*+.^_`|~0-9A-Za-z-]+")) {
+            throw new IllegalArgumentException("Nome inválido para o " + label);
+        }
+        return headerName;
+    }
+
     private ExternalApiAuthMode normalizeAuthMode(ExternalApiAuthMode mode, String authHeaderName) {
         if (mode != null) {
             return mode;
@@ -274,7 +313,9 @@ public class AdminApiConfigService {
             String apiKey,
             String authHeaderName,
             String authParameterName,
-            String requestBody) {
+            String requestBody,
+            String additionalHeaderName,
+            String additionalHeaderValue) {
         if (authMode != ExternalApiAuthMode.NONE && (apiKey == null || apiKey.isBlank())) {
             throw new IllegalArgumentException("Informe a API Key para o modo de autenticação selecionado");
         }
@@ -283,6 +324,19 @@ public class AdminApiConfigService {
         }
         if (authMode == ExternalApiAuthMode.QUERY && authParameterName == null) {
             throw new IllegalArgumentException("Informe o nome do parâmetro para autenticação por query string");
+        }
+        if (apiKey != null && (apiKey.contains("\r") || apiKey.contains("\n"))) {
+            throw new IllegalArgumentException("A API Key não pode conter quebras de linha");
+        }
+        if (additionalHeaderName == null && additionalHeaderValue != null) {
+            throw new IllegalArgumentException("Informe o nome do header adicional");
+        }
+        if (additionalHeaderName != null && additionalHeaderValue == null) {
+            throw new IllegalArgumentException("Informe o valor do header adicional");
+        }
+        if (additionalHeaderValue != null
+                && (additionalHeaderValue.contains("\r") || additionalHeaderValue.contains("\n"))) {
+            throw new IllegalArgumentException("O valor do header adicional não pode conter quebras de linha");
         }
         normalizeRequestBody(requestMethod, requestBody);
     }
@@ -309,7 +363,8 @@ public class AdminApiConfigService {
     private RestClient.RequestHeadersSpec<?> executeRequest(
             RestClient restClient,
             ExternalApiConfigEntity entity,
-            String apiKey) {
+            String apiKey,
+            String additionalHeaderValue) {
         ExternalApiAuthMode authMode = normalizeAuthMode(entity.getAuthMode(), entity.getAuthHeaderName());
         ExternalApiRequestMethod requestMethod = normalizeRequestMethod(entity.getRequestMethod());
         URI uri = buildRequestUri(entity.getBaseUrl(), authMode, entity.getAuthParameterName(), apiKey);
@@ -317,6 +372,9 @@ public class AdminApiConfigService {
         RestClient.RequestBodySpec request = restClient.method(HttpMethod.valueOf(requestMethod.name())).uri(uri);
         if (authMode == ExternalApiAuthMode.HEADER && apiKey != null) {
             request.header(entity.getAuthHeaderName(), apiKey);
+        }
+        if (entity.getAdditionalHeaderName() != null && additionalHeaderValue != null) {
+            request.header(entity.getAdditionalHeaderName(), additionalHeaderValue);
         }
 
         if (requestMethod == ExternalApiRequestMethod.POST) {

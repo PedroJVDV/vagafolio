@@ -19,6 +19,8 @@ public class ExternalApiConfigResponse {
     private String name;
     private String baseUrl;
     private String authHeaderName;
+    private String additionalHeaderName;
+    private boolean additionalHeaderValueConfigured;
     private ExternalApiAuthMode authMode;
     private String authParameterName;
     private ExternalApiRequestMethod requestMethod;

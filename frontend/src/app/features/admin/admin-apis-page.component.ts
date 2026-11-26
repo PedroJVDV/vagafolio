@@ -102,6 +102,33 @@ import { ApiConnectionTestResponse, ExternalApiConfig } from '../../core/models/
             </div>
 
             <div class="form-group">
+              <label class="form-label" for="api-additional-header-name">Header adicional (opcional)</label>
+              <input
+                id="api-additional-header-name"
+                type="text"
+                class="form-input"
+                formControlName="additionalHeaderName"
+                placeholder="Ex.: x-rapidapi-host"
+                autocomplete="off"
+              />
+            </div>
+
+            @if (form.controls.additionalHeaderName.value) {
+              <div class="form-group">
+                <label class="form-label" for="api-additional-header-value">Valor do header adicional</label>
+                <input
+                  id="api-additional-header-value"
+                  type="password"
+                  class="form-input"
+                  formControlName="additionalHeaderValue"
+                  [placeholder]="editingApiId() && additionalHeaderValueConfigured() ? 'Vazio mantém o valor atual' : 'Ex.: jsearch.p.rapidapi.com'"
+                  autocomplete="new-password"
+                />
+                <span class="field-hint">O valor é armazenado criptografado e nunca é exibido após salvar.</span>
+              </div>
+            }
+
+            <div class="form-group">
               <label class="form-label" for="api-method">Método HTTP</label>
               <select id="api-method" class="form-select" formControlName="requestMethod">
                 <option value="GET">GET</option>
@@ -181,6 +208,13 @@ import { ApiConnectionTestResponse, ExternalApiConfig } from '../../core/models/
 
                   <div class="api-meta">
                     <span>Header: {{ api.authHeaderName || 'Nenhum' }}</span>
+                    <span>·</span>
+                    <span>
+                      Header adicional:
+                      {{ api.additionalHeaderName
+                        ? api.additionalHeaderName + (api.additionalHeaderValueConfigured ? ' (configurado)' : ' (sem valor)')
+                        : 'Nenhum' }}
+                    </span>
                     <span>·</span>
                     <span>Chave: {{ api.apiKeyConfigured ? 'Configurada' : 'Não informada' }}</span>
                   </div>
@@ -355,6 +389,11 @@ import { ApiConnectionTestResponse, ExternalApiConfig } from '../../core/models/
       color: var(--text-secondary);
     }
 
+    .field-hint {
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
     @media (max-width: 900px) {
       .admin-layout {
         grid-template-columns: 1fr;
@@ -374,11 +413,14 @@ export class AdminApisPageComponent implements OnInit {
   readonly testingApiId = signal<string | null>(null);
   readonly testResults = signal<Record<string, ApiConnectionTestResponse>>({});
   readonly editingApiId = signal<string | null>(null);
+  readonly additionalHeaderValueConfigured = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required]],
     baseUrl: ['', [Validators.required]],
     authHeaderName: [''],
+    additionalHeaderName: [''],
+    additionalHeaderValue: [''],
     authMode: ['NONE' as 'NONE' | 'HEADER' | 'PATH' | 'QUERY'],
     authParameterName: [''],
     apiKey: [''],
@@ -434,6 +476,8 @@ export class AdminApisPageComponent implements OnInit {
       name: api.name,
       baseUrl: api.baseUrl,
       authHeaderName: api.authHeaderName || '',
+      additionalHeaderName: api.additionalHeaderName || '',
+      additionalHeaderValue: '',
       authMode: api.authMode || 'NONE',
       authParameterName: api.authParameterName || '',
       apiKey: '',
@@ -441,14 +485,18 @@ export class AdminApisPageComponent implements OnInit {
       requestMethod: api.requestMethod || 'GET',
       requestBody: api.requestBody || ''
     });
+    this.additionalHeaderValueConfigured.set(api.additionalHeaderValueConfigured ?? false);
   }
 
   cancelEdit(): void {
     this.editingApiId.set(null);
+    this.additionalHeaderValueConfigured.set(false);
     this.form.reset({
       name: '',
       baseUrl: '',
       authHeaderName: '',
+      additionalHeaderName: '',
+      additionalHeaderValue: '',
       authMode: 'NONE',
       authParameterName: '',
       apiKey: '',

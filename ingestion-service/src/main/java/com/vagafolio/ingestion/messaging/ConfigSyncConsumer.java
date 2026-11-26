@@ -43,6 +43,8 @@ public class ConfigSyncConsumer {
         entity.setBaseUrl(event.getBaseUrl());
         entity.setEncryptedApiKey(event.getEncryptedApiKey());
         entity.setAuthHeaderName(event.getAuthHeaderName());
+        entity.setAdditionalHeaderName(event.getAdditionalHeaderName());
+        entity.setEncryptedAdditionalHeaderValue(event.getEncryptedAdditionalHeaderValue());
         entity.setAuthMode(event.getAuthMode());
         entity.setAuthParameterName(event.getAuthParameterName());
         entity.setRequestMethod(event.getRequestMethod());
