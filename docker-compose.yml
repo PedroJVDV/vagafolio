@@ -1,0 +1,138 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vagafolio-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vagafolio}
+      POSTGRES_USER: ${POSTGRES_USER:-vagafolio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-vagafolio} -d $${POSTGRES_DB:-vagafolio}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - vagafolio-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: vagafolio-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-vagafolio}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-changeme_rabbit}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - vagafolio-net
+
+  core-service:
+    build:
+      context: .
+      dockerfile: core-service/Dockerfile
+    container_name: vagafolio-core-service
+    ports:
+      - "${CORE_SERVICE_PORT:-8085}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-vagafolio}?currentSchema=core
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-vagafolio}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-changeme_postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-vagafolio}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASS:-changeme_rabbit}
+      JWT_SECRET: ${JWT_SECRET}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      ADMIN_SEED_EMAIL: ${ADMIN_SEED_EMAIL:-}
+      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - vagafolio-net
+
+  ingestion-service:
+    build:
+      context: .
+      dockerfile: ingestion-service/Dockerfile
+    container_name: vagafolio-ingestion-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-vagafolio}?currentSchema=ingestion
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-vagafolio}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-changeme_postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-vagafolio}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASS:-changeme_rabbit}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - vagafolio-net
+
+  ai-matcher-service:
+    build:
+      context: .
+      dockerfile: ai-matcher-service/Dockerfile
+    container_name: vagafolio-ai-matcher-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-vagafolio}?currentSchema=matcher
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-vagafolio}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-changeme_postgres}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-vagafolio}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASS:-changeme_rabbit}
+      AI_PROVIDER_API_KEY: ${AI_PROVIDER_API_KEY:-}
+      AI_PROVIDER_URL: ${AI_PROVIDER_URL:-https://api.openai.com/v1/chat/completions}
+      AI_PROVIDER_MODEL: ${AI_PROVIDER_MODEL:-gpt-4o-mini}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - vagafolio-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vagafolio-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - core-service
+    networks:
+      - vagafolio-net
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+networks:
+  vagafolio-net:
+    driver: bridge

@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: ingestion-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:vagafolio}?currentSchema=ingestion}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:vagafolio}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:changeme_postgres}}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: ingestion
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:${RABBITMQ_HOST:localhost}}
+    port: ${SPRING_RABBITMQ_PORT:${RABBITMQ_PORT:5672}}
+    username: ${SPRING_RABBITMQ_USERNAME:${RABBITMQ_USER:vagafolio}}
+    password: ${SPRING_RABBITMQ_PASSWORD:${RABBITMQ_PASS:changeme_rabbit}}
+
+app:
+  encryption:
+    key: ${APP_ENCRYPTION_KEY:}
+
+ingestion:
+  cron: ${INGESTION_CRON:0 */30 * * * *}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
