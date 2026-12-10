@@ -13,6 +13,8 @@ import com.vagafolio.ingestion.domain.entity.CachedApiSourceEntity;
 import com.vagafolio.ingestion.repository.CachedApiSourceRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.parser.Parser;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -28,7 +30,10 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Cliente de APIs externas de vagas.
@@ -41,6 +46,9 @@ public class ExternalJobApiClientService {
 
     private static final List<String> ARRAY_WRAPPER_FIELDS = List.of(
             "data", "jobs", "results", "items", "content", "vacancies"
+    );
+    private static final Pattern SENSITIVE_ATTRIBUTE = Pattern.compile(
+            "(?i).*(api.?key|access.?token|refresh.?token|client.?secret|password|credential|authorization).*"
     );
 
     private final CachedApiSourceRepository cachedApiSourceRepository;
@@ -255,7 +263,7 @@ public class ExternalJobApiClientService {
         String location = firstText(item, "location", "city", "place", "region");
         String rawWorkMode = firstText(item, "workMode", "work_mode", "modality", "remote", "type");
         String applyUrl = firstText(item, "applyUrl", "apply_url", "url", "link", "redirect_url");
-        String description = firstText(item, "description", "summary", "body", "snippet");
+        String description = cleanDescription(firstText(item, "description", "summary", "body", "snippet"));
         String externalId = firstText(item, "externalId", "id", "job_id", "slug");
         if (externalId == null || externalId.isBlank()) {
             externalId = stableHash(sourceName + "|" + title + "|" + company + "|" + applyUrl);
@@ -279,9 +287,56 @@ public class ExternalJobApiClientService {
                 .sourceName(sourceName)
                 .applyUrl(applyUrl)
                 .description(description)
+                .attributes(extractPublicAttributes(item))
                 .publishedAt(publishedAt != null ? publishedAt : Instant.now())
                 .targetUserId(null)
                 .build();
+    }
+
+    private Map<String, String> extractPublicAttributes(JsonNode item) {
+        Map<String, String> attributes = new LinkedHashMap<>();
+        int remainingCharacters = 12000;
+        var fields = item.fields();
+        while (fields.hasNext() && remainingCharacters > 0) {
+            var field = fields.next();
+            if (SENSITIVE_ATTRIBUTE.matcher(field.getKey()).matches()
+                    || field.getValue() == null
+                    || field.getValue().isNull()) {
+                continue;
+            }
+
+            String value = field.getValue().isContainerNode()
+                    ? field.getValue().toString()
+                    : cleanDescription(field.getValue().asText());
+            value = value.trim();
+            if (value.isEmpty()) {
+                continue;
+            }
+
+            int allowedLength = Math.min(3000, remainingCharacters);
+            if (value.length() > allowedLength) {
+                value = value.substring(0, allowedLength);
+            }
+            attributes.put(field.getKey(), value);
+            remainingCharacters -= field.getKey().length() + value.length();
+        }
+        return attributes;
+    }
+
+    String cleanDescription(String rawDescription) {
+        if (rawDescription == null || rawDescription.isBlank()) {
+            return rawDescription;
+        }
+
+        String decoded = Parser.unescapeEntities(rawDescription, false);
+        decoded = Parser.unescapeEntities(decoded, false);
+        String plainText = Jsoup.parseBodyFragment(decoded).text();
+        plainText = Parser.unescapeEntities(plainText, false)
+                .replace('\u00a0', ' ')
+                .replaceAll("[\\t\\x0B\\f\\r ]+", " ")
+                .replaceAll(" *\\n *", "\n")
+                .trim();
+        return plainText.length() > 12000 ? plainText.substring(0, 12000) : plainText;
     }
 
     private String firstText(JsonNode node, String... fieldNames) {

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { JobCard, JobFilterParams } from '../models/vagafolio.models';
+import { JobCard, JobDetails, JobFilterParams } from '../models/vagafolio.models';
 
 @Injectable({
   providedIn: 'root'
@@ -33,5 +33,9 @@ export class JobsService {
     }
 
     return this.http.get<JobCard[]>(this.apiUrl, { params });
+  }
+
+  getJob(id: string): Observable<JobDetails> {
+    return this.http.get<JobDetails>(`${this.apiUrl}/${encodeURIComponent(id)}`);
   }
 }

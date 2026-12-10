@@ -1,12 +1,15 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { finalize, TimeoutError, timeout } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { GoogleSignInComponent } from './google-sign-in.component';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GoogleSignInComponent],
   template: `
     <div class="auth-wrapper">
       <div class="auth-card card">
@@ -55,6 +58,8 @@ import { AuthService } from '../../core/services/auth.service';
             {{ loading() ? 'Entrando...' : 'Entrar' }}
           </button>
         </form>
+
+        <app-google-sign-in (signedIn)="onGoogleSignIn()" />
 
         <p class="auth-footer">
           Ainda não possui conta? <a routerLink="/register">Criar conta</a>
@@ -141,15 +146,26 @@ export class LoginPageComponent {
 
     this.loading.set(true);
 
-    this.authService.login(this.form.getRawValue()).subscribe({
+    this.authService.login(this.form.getRawValue()).pipe(
+      timeout({ first: 15000 }),
+      finalize(() => this.loading.set(false))
+    ).subscribe({
       next: () => {
-        this.loading.set(false);
         void this.router.navigate(['/jobs']);
       },
-      error: (err) => {
-        this.loading.set(false);
-        this.errorMessage.set(err?.error?.message || 'Credenciais inválidas. Verifique seu e-mail e senha.');
+      error: (error: unknown) => {
+        this.errorMessage.set(
+          error instanceof TimeoutError
+            ? 'A tentativa de login demorou demais. Verifique sua conexão e tente novamente.'
+            : error instanceof HttpErrorResponse && error.status === 0
+              ? 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'
+              : 'Credenciais inválidas. Verifique seu e-mail e senha.'
+        );
       }
     });
+  }
+
+  onGoogleSignIn(): void {
+    void this.router.navigate(['/jobs']);
   }
 }

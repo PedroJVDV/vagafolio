@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { JobsService } from '../../core/services/jobs.service';
 import { JobCard, JobLevel } from '../../core/models/vagafolio.models';
 import { MatchBadgeComponent } from '../../shared/components/match-badge/match-badge.component';
@@ -7,7 +8,7 @@ import { MatchBadgeComponent } from '../../shared/components/match-badge/match-b
 @Component({
   selector: 'app-jobs-dashboard',
   standalone: true,
-  imports: [FormsModule, MatchBadgeComponent],
+  imports: [FormsModule, RouterLink, MatchBadgeComponent],
   template: `
     <div class="page-container">
       <div class="page-header">
@@ -115,7 +116,9 @@ import { MatchBadgeComponent } from '../../shared/components/match-badge/match-b
             <article class="card job-card">
               <div class="job-header">
                 <div>
-                  <h2 class="job-title">{{ job.title }}</h2>
+                  <h2 class="job-title">
+                    <a [routerLink]="['/jobs', job.id]">{{ job.title }}</a>
+                  </h2>
                   <div class="job-company">{{ job.company }}</div>
                 </div>
                 <app-match-badge [score]="job.matchScore" />
@@ -138,9 +141,12 @@ import { MatchBadgeComponent } from '../../shared/components/match-badge/match-b
               }
 
               <div class="job-actions">
-                @if (job.url) {
-                  <a [href]="job.url" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
-                    Abrir vaga
+                <a [routerLink]="['/jobs', job.id]" class="btn btn-secondary btn-sm">
+                  Ver detalhes
+                </a>
+                @if (job.applyUrl || job.url) {
+                  <a [href]="job.applyUrl || job.url" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                    Candidatar-se
                   </a>
                 }
               </div>
@@ -286,6 +292,7 @@ import { MatchBadgeComponent } from '../../shared/components/match-badge/match-b
 
     .job-actions {
       display: flex;
+      gap: 8px;
       justify-content: flex-end;
     }
 
@@ -311,9 +318,9 @@ import { MatchBadgeComponent } from '../../shared/components/match-badge/match-b
 export class JobsDashboardComponent implements OnInit {
   private readonly jobsService = inject(JobsService);
 
-  readonly saoPauloCapital = signal(true);
+  readonly saoPauloCapital = signal(false);
   readonly remoteOnly = signal(false);
-  readonly selectedLevels = signal<JobLevel[]>(['ESTAGIO', 'JUNIOR']);
+  readonly selectedLevels = signal<JobLevel[]>([]);
   readonly minScore = signal(0);
   readonly searchTerm = signal('');
 

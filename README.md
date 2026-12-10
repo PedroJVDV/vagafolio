@@ -51,6 +51,10 @@ Plataforma inteligente de vagas para primeira oportunidade em Tecnologia — Sã
    docker compose up --build
    ```
 
+Para habilitar **Entrar com Google**, crie um OAuth Client ID do tipo Web no Google Cloud Console, inclua a origem `http://localhost:4200` nas origens JavaScript autorizadas e informe o Client ID em `GOOGLE_CLIENT_ID` no `.env`. O backend valida a credencial com o Google e só cria contas com e-mail verificado; o ID token e credenciais do provedor não são retornados ao navegador como dados de sessão. O Client ID é público e não deve ser confundido com um client secret.
+
+O login Google autentica a identidade, mas **não concede acesso à caixa de entrada**. A sincronização de vagas por e-mail só acontece se a integração de e-mail for configurada e autorizada separadamente; sem isso, nenhum e-mail é lido/importado.
+
 4. Acesse:
    - **Frontend**: http://localhost:4200
    - **Core API**: http://localhost:8085/actuator/health
@@ -73,6 +77,8 @@ Parsing de currículo (PDF/DOCX/TXT) e cálculo de score de Match 0..5 via LLM (
 |--------|---------------------------------------|-----------|
 | POST   | `/api/auth/register`                  | Público   |
 | POST   | `/api/auth/login`                     | Público   |
+| GET    | `/api/auth/google/config`             | Público (somente status e Client ID público) |
+| POST   | `/api/auth/google`                    | Público (credencial validada pelo Google) |
 | GET    | `/api/auth/me`                        | Auth      |
 | POST   | `/api/resumes`                        | Auth      |
 | GET    | `/api/resumes`                        | Auth      |
@@ -96,9 +102,10 @@ O arquivo `.env` é local e ignorado pelo Git. Use `.env.example` como modelo se
 
 | Rota                 | Componente                 | Descrição                                       |
 |----------------------|----------------------------|-------------------------------------------------|
-| `/login`             | LoginPageComponent         | Formulário de login minimalista                  |
-| `/register`          | RegisterPageComponent      | Formulário de cadastro                           |
+| `/login`             | LoginPageComponent         | Login por senha ou Google (rotas só para visitantes) |
+| `/register`          | RegisterPageComponent      | Cadastro por senha ou Google (rotas só para visitantes) |
 | `/jobs`              | JobsDashboardComponent     | Dashboard de vagas com filtros e Match badge     |
+| `/jobs/:id`           | JobDetailsComponent        | Detalhes completos, descrição, atributos e link do anúncio |
 | `/resume`            | ResumePageComponent        | Upload e visualização de currículo               |
 | `/agent`             | AgentPageComponent         | Agente personalizado com sugestões e chat        |
 | `/integrations/email`| EmailConfigPageComponent   | Configuração de leitura de e-mail IMAP           |

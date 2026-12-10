@@ -4,6 +4,8 @@ import com.vagafolio.core.domain.entity.JobMatchEntity;
 import com.vagafolio.core.domain.entity.JobOpportunityEntity;
 import com.vagafolio.core.repository.JobMatchRepository;
 import com.vagafolio.core.repository.JobOpportunityRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vagafolio.events.RabbitMQConstants;
 import com.vagafolio.events.dto.JobIngestedEvent;
 import com.vagafolio.events.dto.JobMatchResultEvent;
@@ -25,6 +27,7 @@ public class CoreEventConsumers {
 
     private final JobOpportunityRepository jobOpportunityRepository;
     private final JobMatchRepository jobMatchRepository;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     @RabbitListener(queues = RabbitMQConstants.QUEUE_JOB_INGESTED)
@@ -49,6 +52,13 @@ public class CoreEventConsumers {
         entity.setSourceName(event.getSourceName());
         entity.setApplyUrl(event.getApplyUrl());
         entity.setDescription(event.getDescription());
+        try {
+            entity.setAttributesJson(event.getAttributes() == null
+                    ? null
+                    : objectMapper.writeValueAsString(event.getAttributes()));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Não foi possível armazenar os atributos da vaga.", ex);
+        }
         entity.setPublishedAt(event.getPublishedAt() != null ? event.getPublishedAt() : Instant.now());
         entity.setTargetUserId(event.getTargetUserId());
 

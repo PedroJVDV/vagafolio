@@ -7,7 +7,7 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const token = authService.getToken();
 
-  const isAuthEndpoint = req.url.includes('/api/auth/login') || req.url.includes('/api/auth/register');
+  const isAuthEndpoint = req.url.includes('/api/auth/');
 
   const authReq =
     token && !isAuthEndpoint

@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -27,6 +28,7 @@ public class JobIngestedEvent {
     private String sourceName;
     private String applyUrl;
     private String description;
+    private Map<String, String> attributes;
     private Instant publishedAt;
     /** Null quando a vaga é global (disponível para todos os usuários). */
     private UUID targetUserId;

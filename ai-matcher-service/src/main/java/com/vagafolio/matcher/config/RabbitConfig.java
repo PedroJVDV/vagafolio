@@ -28,7 +28,7 @@ public class RabbitConfig {
 
     @Bean
     public Queue jobIngestedQueue() {
-        return new Queue(RabbitMQConstants.QUEUE_JOB_INGESTED, true);
+        return new Queue(RabbitMQConstants.QUEUE_JOB_INGESTED_MATCHER, true);
     }
 
     @Bean

@@ -11,6 +11,7 @@ public final class RabbitMQConstants {
     public static final String EXCHANGE_EVENTS = "vagafolio.events";
 
     public static final String QUEUE_JOB_INGESTED = "vagafolio.job.ingested.queue";
+    public static final String QUEUE_JOB_INGESTED_MATCHER = "vagafolio.job.ingested.matcher.queue";
     public static final String ROUTING_KEY_JOB_INGESTED = "job.ingested";
 
     public static final String QUEUE_RESUME_UPLOADED = "vagafolio.resume.uploaded.queue";

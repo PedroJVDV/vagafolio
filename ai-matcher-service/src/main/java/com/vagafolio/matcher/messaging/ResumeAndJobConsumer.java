@@ -25,7 +25,7 @@ public class ResumeAndJobConsumer {
         matchingService.processResumeUploaded(event);
     }
 
-    @RabbitListener(queues = RabbitMQConstants.QUEUE_JOB_INGESTED)
+    @RabbitListener(queues = RabbitMQConstants.QUEUE_JOB_INGESTED_MATCHER)
     public void onJobIngested(JobIngestedEvent event) {
         if (event == null) {
             return;

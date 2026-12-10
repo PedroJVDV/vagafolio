@@ -18,6 +18,11 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface GoogleAuthConfig {
+  enabled: boolean;
+  clientId: string | null;
+}
+
 export type JobLevel = 'ESTAGIO' | 'JUNIOR' | 'PLENO' | 'SENIOR' | 'OUTRO';
 export type WorkMode = 'REMOTO' | 'HIBRIDO' | 'PRESENCIAL';
 export type JobSourceType = 'EMAIL' | 'EXTERNAL_API';
@@ -31,11 +36,19 @@ export interface JobCard {
   level: JobLevel;
   sourceType: JobSourceType;
   sourceName?: string;
+  applyUrl?: string;
   url?: string;
   description?: string;
+  attributes?: Record<string, string>;
   matchScore: number;
   matchReason?: string;
   publishedAt?: string;
+  spCapital?: boolean;
+}
+
+export interface JobDetails extends Omit<JobCard, 'matchScore' | 'attributes'> {
+  score: number;
+  adminMetadata?: Record<string, unknown>;
 }
 
 export interface JobFilterParams {

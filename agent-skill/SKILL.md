@@ -75,6 +75,16 @@ Nunca diga que algo foi testado ou corrigido sem ter visto a saída do comando.
 - Mudanças destrutivas (apagar arquivos, alterar banco, reescrever histórico git) exigem confirmação do usuário.
 - Prefira o menor diff que resolve o problema.
 
+## Perfis Copilot correspondentes
+
+Os perfis em `.github/agents/` concretizam os papéis nomeados no ciclo genérico acima, sem substituir nem alterar suas cinco etapas:
+- Orquestração do ciclo: `vagafolio-orchestrator`.
+- Etapa 1 — planejamento: `vagafolio-planner`.
+- Etapa 2 — implementação: escolha o perfil de domínio conforme o escopo (`angular-frontend`, `spring-integrations`, `docker-builder` ou `bug-fixer`).
+- Etapa 3 — verificação e segurança: execute `system-verifier` e `security-reviewer` em paralelo.
+- Etapa 4 — correções: devolva-as ao implementador responsável ou ao `bug-fixer`.
+- `improvement-advisor` só deve ser usado quando o usuário pedir sugestões.
+
 ## Dicas para Spring Boot / Java
 
 - Camadas: Controller → Service → Repository; DTOs na borda, nunca expor entidades JPA.

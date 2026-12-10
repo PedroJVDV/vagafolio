@@ -60,4 +60,19 @@ class ExternalJobApiClientServiceTest {
 
         assertTrue(service.fetchFromSource(disabledSource).isEmpty());
     }
+
+    @Test
+    void shouldDecodeAndStripHtmlFromJobDescription() {
+        ExternalJobApiClientService service = createService();
+
+        String cleaned = service.cleanDescription(
+                "&amp;nbsp;Oportunidade para &lt;b&gt;estágio&lt;/b&gt; &amp;amp; benefícios."
+        );
+
+        assertEquals("Oportunidade para estágio & benefícios.", cleaned);
+        assertEquals(
+                "Oportunidade para estágio.",
+                service.cleanDescription("&nbsp;Oportunidade para <b>estágio</b>.")
+        );
+    }
 }

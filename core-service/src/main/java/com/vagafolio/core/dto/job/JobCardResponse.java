@@ -17,7 +17,6 @@ import java.util.UUID;
 @AllArgsConstructor
 public class JobCardResponse {
     private UUID id;
-    private String externalId;
     private String title;
     private String company;
     private String location;

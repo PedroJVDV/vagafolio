@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { AuthResponse, LoginRequest, RegisterRequest } from '../models/vagafolio.models';
+import { AuthResponse, GoogleAuthConfig, LoginRequest, RegisterRequest } from '../models/vagafolio.models';
 
 const TOKEN_STORAGE_KEY = 'vagafolio_token';
 const USER_STORAGE_KEY = 'vagafolio_user';
@@ -17,7 +17,7 @@ export class AuthService {
   readonly currentUser = this.userSignal.asReadonly();
   readonly isAuthenticated = computed(() => {
     const token = this.getToken();
-    return !!token && !!this.userSignal();
+    return !!token && this.isTokenValid(token) && !!this.userSignal();
   });
   readonly isAdmin = computed(() => this.userSignal()?.role === 'ADMIN');
 
@@ -34,6 +34,16 @@ export class AuthService {
 
   register(payload: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, payload).pipe(
+      tap((response) => this.persistSession(response))
+    );
+  }
+
+  getGoogleAuthConfig(): Observable<GoogleAuthConfig> {
+    return this.http.get<GoogleAuthConfig>(`${this.apiUrl}/google/config`);
+  }
+
+  loginWithGoogle(credential: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/google`, { credential }).pipe(
       tap((response) => this.persistSession(response))
     );
   }
@@ -66,6 +76,24 @@ export class AuthService {
       return JSON.parse(raw) as AuthResponse;
     } catch {
       return null;
+    }
+  }
+
+  private isTokenValid(token: string): boolean {
+    try {
+      const payload = token.split('.')[1];
+      if (!payload) {
+        return false;
+      }
+
+      const normalizedPayload = payload.replace(/-/g, '+').replace(/_/g, '/');
+      const paddedPayload = normalizedPayload.padEnd(Math.ceil(normalizedPayload.length / 4) * 4, '=');
+      const binaryPayload = atob(paddedPayload);
+      const bytes = Uint8Array.from(binaryPayload, (character) => character.charCodeAt(0));
+      const decoded = JSON.parse(new TextDecoder().decode(bytes)) as { exp?: number };
+      return typeof decoded.exp === 'number' && decoded.exp * 1000 > Date.now();
+    } catch {
+      return false;
     }
   }
 }

@@ -58,6 +58,9 @@ public class JobOpportunityEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "attributes_json", columnDefinition = "TEXT")
+    private String attributesJson;
+
     @Column(name = "published_at")
     private Instant publishedAt;
 
